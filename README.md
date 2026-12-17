@@ -62,6 +62,48 @@ sudo /usr/local/bin/traffic-guard.sh --config /etc/free-server-toolkit/traffic-g
 - 预算告警、账单核对、赠金到期清理请配合 [docs/billing-guardrails.md](docs/billing-guardrails.md) 一起做，单靠本地脚本不够。
 - 卸载：`sudo ./scripts/install.sh --uninstall`（保留配置）。
 
+## 兼容性
+
+| 环境 | 状态 | 说明 |
+|------|------|------|
+| Debian 11 / 12 | ✅ 已验证 | 开发与实机环境 |
+| Ubuntu 22.04 / 24.04 | ✅ 预期可用 | CI 覆盖 22.04 / latest；依赖相同 |
+| 其他 systemd 发行版 | ⚠️ 未验证 | 需 vnstat ≥ 2.0、jq；cron 路径可能不同 |
+| 无 systemd（Alpine / OpenRC） | ❌ 不支持 | 服务停启依赖 `systemctl` |
+| 容器内 | ❌ 不适用 | 应在宿主机计量流量 |
+
+依赖：`vnstat` ≥ 2.0（JSON 输出）、`jq`、systemd、cron。
+
+## 常见问题
+
+**上限该设多少？**
+设在套餐额度略下方留边际：2 TB 套餐设 1.8–1.98 TB。cron 每小时
+检查一次，极端情况下一小时内可能多跑一部分；留 10% 边际最稳妥，
+且注意厂商口径多为入站+出站合计、按十进制 TB（1 TB = 10¹² 字节）。
+
+**达到上限会关机吗？**
+不会。只 `systemctl stop` 你配置的那个服务，机器和 SSH 不受影响；
+下个月流量归零后自动 `start` 恢复。
+
+**vnstat 统计和厂商账单对不上？**
+vnstat 从安装时开始统计，不含安装前用量；厂商计量周期也可能不是
+自然月。越早装越准，并配合预算告警与月度账单核对（见
+[docs/billing-guardrails.md](docs/billing-guardrails.md)）。
+
+**服务停了没自动恢复？**
+看 `/var/log/traffic-guard.log` 最近一行：低于上限且服务已停时
+下一次每小时检查会自动启动；也可手动
+`sudo systemctl start <服务名>`，但流量仍超限时下次检查会再停。
+
+**怎么卸载？**
+`sudo ./scripts/install.sh --uninstall`，保留配置文件。
+
+## 参与贡献
+
+欢迎 issue 与 PR，请先读 [CONTRIBUTING.md](CONTRIBUTING.md)；
+安全问题请走 [SECURITY.md](SECURITY.md) 的私下报告入口；
+社区行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+
 ## 测试
 
 ```bash

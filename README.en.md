@@ -46,6 +46,61 @@ below your plan allowance, e.g. 1.98 TB for a 2 TB plan), verify with
 
 vnstat counts from install time, so install it early.
 
+## Caveats
+
+- Leave headroom below your allowance (1.8–1.98 TB for a 2 TB plan):
+  checks run hourly, so a busy hour can add traffic between checks.
+- Only the configured service is stopped, never the machine; fixed
+  plan fees still come out of your credits.
+- Pair this with a provider budget alert and monthly billing review
+  ([docs/billing-guardrails.md](docs/billing-guardrails.md)) — a local
+  script alone is not enough.
+- Uninstall: `sudo ./scripts/install.sh --uninstall` (keeps config).
+
+## Compatibility
+
+| Environment | Status | Notes |
+|-------------|--------|-------|
+| Debian 11 / 12 | ✅ verified | Development and live use |
+| Ubuntu 22.04 / 24.04 | ✅ expected | CI covers 22.04 / latest; same deps |
+| Other systemd distros | ⚠️ untested | Needs vnstat ≥ 2.0, jq; cron paths may differ |
+| No systemd (Alpine / OpenRC) | ❌ unsupported | Service control uses `systemctl` |
+| Inside a container | ❌ not applicable | Meter traffic on the host |
+
+Dependencies: `vnstat` ≥ 2.0 (JSON output), `jq`, systemd, cron.
+
+## FAQ
+
+**What cap should I set?**
+Slightly below your plan allowance: 1.8–1.98 TB for a 2 TB plan.
+Checks run hourly, so leave headroom for a busy hour. Most providers
+meter inbound + outbound combined, in decimal TB (1 TB = 10¹² bytes).
+
+**Does it shut the machine down?**
+No. It only stops the one service you configure; SSH stays up. When
+the new month resets usage, the service is started again automatically.
+
+**Why doesn't vnstat match my provider bill?**
+vnstat counts from install time, and provider cycles may not be
+calendar months. Install early, and pair with a budget alert plus
+monthly review ([docs/billing-guardrails.md](docs/billing-guardrails.md)).
+
+**The service stopped and didn't come back?**
+Check the last line of `/var/log/traffic-guard.log`. Below the cap,
+the next hourly check restarts it; or run
+`sudo systemctl start <service>` manually — if still over cap, the
+next check will stop it again.
+
+**How do I uninstall?**
+`sudo ./scripts/install.sh --uninstall` (keeps the config file).
+
+## Contributing
+
+Issues and PRs welcome — please read
+[CONTRIBUTING.md](CONTRIBUTING.md) first. Security reports go through
+the private channel in [SECURITY.md](SECURITY.md); community
+standards are in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
 ## Tests
 
 ```bash
